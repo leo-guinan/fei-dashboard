@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { TabType, KPIMetric, FEIWeight } from '@/types';
-import { mockData, getKPIs } from '@/lib/data';
+import { getKPIs, getData } from '@/lib/data';
 import KPICard from '@/components/KPICard';
 import ScatterChart from '@/components/charts/ScatterChart';
 import FunnelChart from '@/components/charts/FunnelChart';
@@ -13,12 +13,12 @@ import WeightSlider from '@/components/WeightSlider';
 export default function Dashboard() {
   const [activeTab, setActiveTab] = useState<TabType>('investor');
   const [kpis, setKpis] = useState<KPIMetric[]>([]);
-  const [weights, setWeights] = useState<FEIWeight[]>(mockData.internal.weights);
+  const [weights, setWeights] = useState<FEIWeight[]>(getData('with').internal.weights);
   const [scenario, setScenario] = useState<'with' | 'without'>('with');
 
   useEffect(() => {
-    setKpis(getKPIs(activeTab));
-  }, [activeTab]);
+    setKpis(getKPIs(activeTab, scenario));
+  }, [activeTab, scenario]);
 
   const handleWeightChange = (metric: string, newWeight: number) => {
     setWeights(prev => prev.map(w => 
@@ -27,15 +27,20 @@ export default function Dashboard() {
   };
 
   const resetWeights = () => {
-    setWeights(mockData.internal.weights);
+    setWeights(getData(scenario).internal.weights);
   };
 
   const toggleScenario = () => {
     setScenario(prev => prev === 'with' ? 'without' : 'with');
   };
 
-  // Mock FEI trend data
-  const feiTrendData = [75, 77, 79, 81, 80, 82, 84, 83, 85, 87, 89, 88];
+  // Get current data based on scenario
+  const currentData = getData(scenario);
+  
+  // Mock FEI trend data (worse without ThinkFISH)
+  const feiTrendData = scenario === 'with' 
+    ? [75, 77, 79, 81, 80, 82, 84, 83, 85, 87, 89, 88]
+    : [65, 63, 61, 59, 62, 60, 58, 61, 59, 57, 55, 58];
   const feiTrendLabels = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
   return (
@@ -60,9 +65,15 @@ export default function Dashboard() {
             </span>
             <button 
               onClick={toggleScenario}
-              className="px-3 py-1 rounded-full bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-500/40"
+              className={`px-3 py-1 rounded-full border transition-all ${
+                scenario === 'with' 
+                  ? 'bg-cyan-500/20 hover:bg-cyan-500/30 border-cyan-500/40' 
+                  : 'bg-red-500/20 hover:bg-red-500/30 border-red-500/40'
+              }`}
             >
-              Scenario: <span>{scenario === 'with' ? 'With ThinkFISH' : 'Without ThinkFISH'}</span>
+              Scenario: <span className={scenario === 'with' ? 'text-cyan-400' : 'text-red-400'}>
+                {scenario === 'with' ? 'With ThinkFISH' : 'Without ThinkFISH'}
+              </span>
             </button>
           </div>
         </div>
@@ -91,6 +102,36 @@ export default function Dashboard() {
           ))}
         </section>
 
+        {/* Scenario Impact Summary */}
+        {scenario === 'without' && (
+          <section className="mb-8">
+            <div className="card rounded-2xl p-6 border-red-500/20 bg-red-500/5">
+              <div className="flex items-center gap-3 mb-4">
+                <div className="h-8 w-8 rounded-lg bg-red-500/20 grid place-content-center">
+                  <svg className="h-5 w-5 text-red-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.732-.833-2.5 0L4.268 18.5c-.77.833.192 2.5 1.732 2.5z" />
+                  </svg>
+                </div>
+                <h3 className="text-lg font-semibold text-red-400">ThinkFISH Impact Analysis</h3>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+                <div>
+                  <p className="text-slate-300 mb-2">Portfolio Performance</p>
+                  <p className="text-red-400">-10 FEI points • -17% conversion • +16 days to close</p>
+                </div>
+                <div>
+                  <p className="text-slate-300 mb-2">Founder Experience</p>
+                  <p className="text-red-400">-12 FEI points • -30 ranking positions • +20 days to funding</p>
+                </div>
+                <div>
+                  <p className="text-slate-300 mb-2">Investor Signals</p>
+                  <p className="text-red-400">Weak validation • Poor positioning • Limited traction</p>
+                </div>
+              </div>
+            </div>
+          </section>
+        )}
+
         {/* Tab Content */}
         {activeTab === 'investor' && (
           <section className="space-y-6">
@@ -100,12 +141,12 @@ export default function Dashboard() {
                   <h2 className="text-lg font-semibold">Cohort Quality vs Velocity</h2>
                   <div className="text-xs text-slate-400">Higher-right = better</div>
                 </div>
-                <ScatterChart data={mockData.investor.companies} title="Quality vs Velocity" />
+                <ScatterChart data={currentData.investor.companies} title="Quality vs Velocity" />
               </div>
               <div className="card rounded-2xl p-5">
                 <h2 className="text-lg font-semibold mb-4">Top Signals (Investor‑friendly)</h2>
                 <ul className="space-y-3 text-sm">
-                  {mockData.investor.signals.map((signal, index) => (
+                  {currentData.investor.signals.map((signal, index) => (
                     <li key={index} className="flex items-start gap-2">
                       <span className="text-cyan-400 mt-1">•</span>
                       <span className="text-slate-300">{signal}</span>
@@ -118,11 +159,11 @@ export default function Dashboard() {
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               <div className="card rounded-2xl p-5">
                 <h3 className="font-medium mb-3">Funnel Snapshot</h3>
-                <FunnelChart data={mockData.investor.funnelStages} title="Funnel Snapshot" />
+                <FunnelChart data={currentData.investor.funnelStages} title="Funnel Snapshot" />
               </div>
               <div className="card rounded-2xl p-5">
                 <h3 className="font-medium mb-3">Time to Term Sheet (days)</h3>
-                <HistogramChart data={mockData.investor.companies} title="Time to Term Sheet" />
+                <HistogramChart data={currentData.investor.companies} title="Time to Term Sheet" />
               </div>
               <div className="card rounded-2xl p-5">
                 <h3 className="font-medium mb-3">Portfolio FEI Trend</h3>
@@ -158,7 +199,7 @@ export default function Dashboard() {
               <div className="card rounded-2xl p-5">
                 <h2 className="text-lg font-semibold mb-4">Cohort Performance</h2>
                 <div className="space-y-4">
-                  {mockData.internal.cohortMetrics.map((metric) => (
+                  {currentData.internal.cohortMetrics.map((metric) => (
                     <div key={metric.id} className="flex justify-between items-center">
                       <span className="text-sm text-slate-300">{metric.label}</span>
                       <span className="text-lg font-semibold text-cyan-400">
@@ -179,7 +220,7 @@ export default function Dashboard() {
               <div className="card rounded-2xl p-5">
                 <h2 className="text-lg font-semibold mb-4">My Performance</h2>
                 <div className="space-y-4">
-                  {mockData.founder.personalMetrics.map((metric) => (
+                  {currentData.founder.personalMetrics.map((metric) => (
                     <div key={metric.id} className="flex justify-between items-center">
                       <span className="text-sm text-slate-300">{metric.label}</span>
                       <span className="text-lg font-semibold text-cyan-400">
@@ -193,13 +234,28 @@ export default function Dashboard() {
               <div className="card rounded-2xl p-5">
                 <h2 className="text-lg font-semibold mb-4">Benchmark Comparison</h2>
                 <div className="text-sm text-slate-400">
-                  <p>Your FEI score of 82 places you in the top 15% of your cohort.</p>
-                  <p className="mt-2">Key areas for improvement:</p>
-                  <ul className="mt-2 space-y-1">
-                    <li>• Increase investor meeting frequency</li>
-                    <li>• Strengthen product-market fit signals</li>
-                    <li>• Optimize pitch deck for conversion</li>
-                  </ul>
+                  {scenario === 'with' ? (
+                    <>
+                      <p>Your FEI score of 82 places you in the top 15% of your cohort.</p>
+                      <p className="mt-2">Key areas for improvement:</p>
+                      <ul className="mt-2 space-y-1">
+                        <li>• Increase investor meeting frequency</li>
+                        <li>• Strengthen product-market fit signals</li>
+                        <li>• Optimize pitch deck for conversion</li>
+                      </ul>
+                    </>
+                  ) : (
+                    <>
+                      <p className="text-red-400">Your FEI score of 70 places you in the bottom 45% of your cohort.</p>
+                      <p className="mt-2 text-red-300">Critical issues without ThinkFISH:</p>
+                      <ul className="mt-2 space-y-1 text-red-300">
+                        <li>• Poor investor meeting conversion (60% vs 80%)</li>
+                        <li>• Weak product-market fit validation</li>
+                        <li>• Ineffective pitch deck and positioning</li>
+                        <li>• Longer fundraising cycles (65 vs 45 days)</li>
+                      </ul>
+                    </>
+                  )}
                 </div>
               </div>
             </div>
