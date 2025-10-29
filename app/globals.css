@@ -1,0 +1,37 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --ink: #0f172a; /* slate-900 */
+  --ink-2: #1e293b; /* slate-800 */
+  --accent: #22d3ee; /* cyan-400 */
+  --accent-2: #06b6d4; /* cyan-500 */
+  --good: #10b981; /* emerald-500 */
+  --warn: #f59e0b; /* amber-500 */
+  --bad: #ef4444; /* red-500 */
+}
+
+.glass {
+  backdrop-filter: blur(8px);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.card {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.02));
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.chip {
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.tab-active {
+  background: rgba(34, 211, 238, 0.15);
+  color: white;
+  border-color: var(--accent);
+}
+
+.metric-ring {
+  background: conic-gradient(var(--accent) calc(var(--val) * 1%), rgba(255, 255, 255, 0.08) 0);
+}
